@@ -8,7 +8,7 @@ urlpatterns = [
 
     path('booking/create', views.create_booking, name='create_booking'),
     path('booking/delete/<int:booking_id>', views.delete_booking, name='delete_booking'),
-    path('booking/list/<int:room_id', views.list_bookings, name='list_bookings'),
+    path('booking/list/<int:room_id>', views.list_bookings, name='list_bookings'),
 
 ]
 
