@@ -27,10 +27,12 @@ def test_delete_room_with_bookings(api_client, room):
     assert not Room.objects.filter(id=room.id).exists()
     assert not Booking.objects.filter(room=room).exists()
 
+
 def test_list_rooms(api_client):
-    url = reverse("delete_room", kwargs={"room_id":999999})
+    url = reverse("delete_room", kwargs={"room_id": 999999})
     response = api_client.delete(url)
     assert response.status_code == status.HTTP_404_NOT_FOUND
+
 
 def test_list_rooms_default_sort(api_client):
     r1 = Room.objects.create(description="First", price=100)
@@ -43,6 +45,7 @@ def test_list_rooms_default_sort(api_client):
     ids = [room["id"] for room in response.data["rooms"]]
     assert ids == [r1.id, r2.id]
 
+
 def test_list_rooms_sort_by_price_desc(api_client):
     cheap = Room.objects.create(description="Cheap", price=100)
     expensive = Room.objects.create(description="Expensive", price=1000)
@@ -51,8 +54,9 @@ def test_list_rooms_sort_by_price_desc(api_client):
     response = api_client.get(url, {"sort_by": "price", "order": "desc"})
 
     assert response.status_code == status.HTTP_200_OK
-    ids = [room["id"] for room  in response.data["rooms"]]
+    ids = [room["id"] for room in response.data["rooms"]]
     assert ids == [expensive.id, cheap.id]
+
 
 def test_list_rooms_invalid_sort_field(api_client):
     url = reverse("list_rooms")
@@ -60,4 +64,3 @@ def test_list_rooms_invalid_sort_field(api_client):
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "Неверное поле сортировки" in str(response.data)
-
