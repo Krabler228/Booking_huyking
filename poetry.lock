@@ -332,7 +332,6 @@ description = "PostgreSQL database adapter for Python -- C optimisation distribu
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
-markers = "implementation_name != \"pypy\""
 files = [
     {file = "psycopg_binary-3.3.2-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:0768c5f32934bb52a5df098317eca9bdcf411de627c5dca2ee57662b64b54b41"},
     {file = "psycopg_binary-3.3.2-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:09b3014013f05cd89828640d3a1db5f829cc24ad8fa81b6e42b2c04685a0c9d4"},
@@ -988,4 +987,4 @@ test = ["covdefaults (>=2.3)", "coverage (>=7.2.7)", "coverage-enable-subprocess
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.14"
-content-hash = "b4ada3c7a98f1f8f55ea3a2b4dfa37a247d1116a7085cd3f958b2f6fb9e87751"
+content-hash = "905bb2aebe4aa18a0c9ec0f3e5b09e80e4dfd0cf81cf7c83b445979a03a5e40b"
