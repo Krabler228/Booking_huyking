@@ -73,7 +73,7 @@ def create_booking(request):
     date_end = serializer.validated_data["date_end"]
 
     if date_start > date_end:
-        raise ValidationError("date_start не может быть позже date_end долбоеб")
+        raise ValidationError("date_start не может быть позже date_end")
 
     overlaps = Booking.objects.filter(
         room=room,
@@ -83,7 +83,7 @@ def create_booking(request):
 
     if overlaps:
         raise ValidationError(
-            "Даты уже заняты для этого номера. Могу предложить сходить нахуй или другой номер поискать или другую дату выбрать)"
+            "Даты уже заняты для этого номера. Попробуйте выбратьдругой номер или поменять дату."
         )
 
     with transaction.atomic():
@@ -108,7 +108,7 @@ def delete_booking(request, booking_id):
     with transaction.atomic():
         booking.delete()
     return Response(
-        {"message": "Бронь удалена успешно. Чао-какао пидар."},
+        {"message": "Бронь удалена успешно. Чао-какао."},
         status=status.HTTP_200_OK,
     )
 
