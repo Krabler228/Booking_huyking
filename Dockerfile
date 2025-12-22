@@ -14,6 +14,9 @@ RUN poetry config virtualenvs.create false
 
 RUN poetry install --no-root --no-interaction --no-ansi
 
-COPY . /app
+COPY src ./src
+
 
 EXPOSE 8000
+
+CMD ["uvicorn", "src.config.asgi:application", "--host", "0.0.0.0", "--port", "8000", "--workers", "5"]

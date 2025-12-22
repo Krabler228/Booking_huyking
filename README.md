@@ -1,301 +1,188 @@
-# Booking HuyKing 🏨
+Booking HuyKing 🏨
+REST API для управления бронированиями отелей на Django REST Framework, развёрнутое в Docker с PostgreSQL и документацией через drf-spectacular.
+​
 
-REST API для управления бронированиями отелей, развёрнутое в Docker с PostgreSQL.
+📋 Требования
+Docker Desktop (v20.10+) с поддержкой WSL2 на Windows
+​
 
-## 📋 Требования
+Docker Compose (v2.0+)
 
-- **Docker Desktop** (v20.10+) с поддержкой WSL2 для Windows
-- **Docker Compose** (v2.0+)
-- **Git** (для клонирования репозитория)
-- Интернет доступ (для первого запуска: скачивание образов)
+Git
 
-## 🚀 Быстрый старт
+Интернет (для скачивания образов при первом запуске)
 
-### 1. Клонирование репозитория
+🚀 Быстрый старт
+1. Клонирование репозитория
 
-```bash
-git clone <URL>
+bash
+git clone https://github.com/Krabler228/Booking_huyking.git
 cd Booking_huyking
-```
+2. Создание .env
+bash
+cp env.example .env
+Основные переменные для Docker:
 
-### 2. Создание `.env` файла
+text
+DATABASE_ENGINE=django.db.backends.postgresql
+DATABASE_NAME=booking_db
+DATABASE_USER=booking_user
+DATABASE_PASSWORD=booking_password
+DATABASE_HOST=db
+DATABASE_PORT=5432
 
-Скопируй `.env.example` в `.env`:
+DEBUG=True
+DJANGO_SECRET_KEY=dev-only-insecure-key
+ALLOWED_HOSTS=127.0.0.1,localhost,0.0.0.0
+Для продакшена обязательно поменяй:
 
-```bash
-cp .env.example .env
-```
-
-**Для локальной разработки `.env` по умолчанию содержит:**
-- `DEBUG=True` (включён режим отладки)
-- `DJANGO_SECRET_KEY=dev-only-key` (для dev только)
-- `POSTGRES_HOST=db` (Docker Compose сервис БД)
-
-**Для продакшена отредактируй `.env`:**
-```bash
+text
 DEBUG=False
-DJANGO_SECRET_KEY=<сгенерированный-секретный-ключ>
+DJANGO_SECRET_KEY=<сильный-секретный-ключ>
 ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
-```
+DATABASE_PASSWORD=<сильный-пароль>
+3. Запуск приложения
+bash
+docker-compose up --build
+При первом запуске:
 
-### 3. Запуск приложения
+создаётся кластер PostgreSQL и база booking_db;
+​
 
-```bash
-docker compose up --build
-```
+применяются все миграции Django;
+​
 
-После успешного запуска приложение будет доступно по адресам:
+стартует uvicorn‑сервер на порту 8000.
+​
 
-| Компонент | URL |
-|-----------|-----|
-| **Swagger UI (API docs)** | `http://localhost:8000/api/schema/swagger-ui/` |
-| **Django Admin** | `http://localhost:8000/admin/` |
-| **API** | `http://localhost:8000/api/` |
+После успешного старта:
 
-### 4. Создание суперпользователя (для админки)
+Компонент	URL
+Swagger UI (API docs)	http://localhost:8000/api/schema/swagger-ui/
+OpenAPI схема	http://localhost:8000/api/schema/
+Django Admin	http://localhost:8000/admin/
+API (префикс)	http://localhost:8000/api/
+4. Создание суперпользователя
+bash
+docker-compose exec web python src/manage.py createsuperuser
+Залогинься по адресу http://localhost:8000/admin/.
 
-```bash
-docker compose exec web python src/manage.py createsuperuser
-```
-
-Затем зайди в `http://localhost:8000/admin/` и залогинься.
-
-## 📁 Структура проекта
-
-```
+📁 Структура проекта
+text
 Booking_huyking/
 ├── src/
 │   ├── manage.py
 │   ├── config/
-│   │   ├── settings.py       ← Настройки Django (читает .env)
+│   │   ├── settings.py       ← настройки Django (читают .env)
 │   │   ├── urls.py
+│   │   ├── asgi.py
 │   │   └── wsgi.py
-│   └── hotel/
-│       ├── models.py
-│       ├── serializers.py
-│       ├── views.py
-│       └── urls.py
-├── Dockerfile               ← Образ для web-сервиса
-├── docker-compose.yml       ← Оркестрация контейнеров
-├── pyproject.toml          ← Зависимости Python (Poetry)
-├── .env.example            ← Шаблон переменных окружения
-├── .env                    ← Локальные переменные (не коммитить!)
+│   ├── hotel/
+│   │   ├── models.py
+│   │   ├── serializers.py
+│   │   ├── views.py
+│   │   └── urls.py
+│   └── tests/
+├── Dockerfile                ← образ web-сервиса (Django + uvicorn)
+├── docker-compose.yml        ← оркестрация контейнеров (web + db)
+├── pyproject.toml            ← зависимости Python (Poetry)
+├── env.example               ← шаблон .env
+├── .env                      ← локальные переменные (не коммитить)
 └── README.md
-```
+📦 Контейнеры
+booking_web (Django + Uvicorn)
+Образ: python:3.12-slim + зависимости из pyproject.toml.
+​
 
-## 📦 Контейнеры
+Порт: 8000:8000.
 
-### `booking_web` (Django)
-- Образ: `python:3.12-slim` + зависимости из `pyproject.toml`
-- Порт: `8000:8000`
-- Команда: миграции + `runserver` для разработки
-- Том: `.:/app` (live reload при изменении файлов)
+Команда запуска:
 
-### `booking_postgres` (PostgreSQL)
-- Образ: `postgres:16`
-- Порт: `5432:5432`
-- Том: `postgres_data` (сохранение БД между перезапусками)
-- Переменные: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` (из `.env`)
+text
+sh -c "python src/manage.py migrate &&
+       PYTHONPATH=/app/src python -m uvicorn config.asgi:application \
+         --host 0.0.0.0 --port 8000 --workers 5"
+Том: .:/app (код из хоста в контейнер, удобно для разработки).
 
-## 🛠️ Полезные команды
+booking_postgres (PostgreSQL)
+Образ: postgres:16.
 
-### Управление контейнерами
+Порт: 5432:5432.
 
-```bash
-# Запустить контейнеры
-docker compose up
+Том: postgres_data (сохранение данных между перезапусками).
+​
 
-# Запустить в фоне
-docker compose up -d
+Использует POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD из .env (через DATABASE_*).
 
-# Остановить контейнеры (данные БД сохраняются в томе)
-docker compose down
+🛠️ Полезные команды
+Управление контейнерами
+bash
+# Запуск
+docker-compose up
 
-# Полная очистка (с удалением томов и образов)
-docker compose down -v
+# Запуск в фоне
+docker-compose up -d
 
-# Перестроить образ (после изменений в requirements или Dockerfile)
-docker compose up --build
-```
+# Остановка (с сохранением данных БД)
+docker-compose down
 
-### Django команды внутри контейнера
+# Полная очистка (с удалением тома postgres_data)
+docker-compose down -v
 
-```bash
-# Создать суперпользователя
-docker compose exec web python src/manage.py createsuperuser
+# Пересборка образа после изменений Dockerfile/зависимостей
+docker-compose up --build
+Django внутри контейнера
+bash
+# Суперпользователь
+docker-compose exec web python src/manage.py createsuperuser
 
-# Применить миграции вручную
-docker compose exec web python src/manage.py migrate
+# Миграции
+docker-compose exec web python src/manage.py migrate
+docker-compose exec web python src/manage.py makemigrations
 
-# Создать новую миграцию
-docker compose exec web python src/manage.py makemigrations
+# Тесты
+docker-compose exec web pytest
 
-# Запустить тесты (если есть)
-docker compose exec web python src/manage.py test
+# Django shell
+docker-compose exec web python src/manage.py shell
+Логи
+bash
+# Все сервисы
+docker-compose logs
 
-# Интерактивная консоль Django
-docker compose exec web python src/manage.py shell
-```
+# Один сервис
+docker-compose logs web
+docker-compose logs db
 
-### Просмотр логов
+# Стрим логов
+docker-compose logs -f web
+Доступ к PostgreSQL
+bash
+docker-compose exec db psql -U booking_user -d booking_db
+# \dt          — список таблиц
+# \q           — выход
+🔧 Переменные окружения
+Переменная	Назначение
+DEBUG	Режим отладки Django
+DJANGO_SECRET_KEY	Секретный ключ Django
+ALLOWED_HOSTS	Разрешённые хосты
+DATABASE_ENGINE	Бэкенд БД (django.db.backends.postgresql)
+DATABASE_NAME	Имя БД (booking_db)
+DATABASE_USER	Пользователь БД (booking_user)
+DATABASE_PASSWORD	Пароль БД
+DATABASE_HOST	Хост БД (db)
+DATABASE_PORT	Порт БД (5432)
+(Если у тебя есть дополнительные переменные вроде DJANGO_DB, можно добавить отдельный блок про переключение на SQLite.)
 
-```bash
-# Логи всех контейнеров
-docker compose logs
+🐛 Частые проблемы
+FATAL: password authentication failed for user "booking_user"
+Причина: пароль в БД и .env не совпадают. Решение: поправить DATABASE_PASSWORD и выполнить docker-compose down -v && docker-compose up --build.
+​
 
-# Логи конкретного сервиса
-docker compose logs web
-docker compose logs db
+ModuleNotFoundError: No module named 'config'
+Причина: uvicorn не видит пакет Django‑проекта. Решение: добавить PYTHONPATH=/app/src перед python -m uvicorn config.asgi:application (уже учтено в текущем docker-compose.yml).
+​
 
-# Логи в реальном времени (like tail -f)
-docker compose logs -f web
-```
-
-### Доступ в БД
-
-```bash
-# Интерактивное подключение к PostgreSQL
-docker compose exec db psql -U booking_user -d booking_db
-
-# Примеры SQL команд внутри psql:
-# \dt                    — список таблиц
-# SELECT * FROM hotel_hotel;  — запрос данных
-# \q                     — выход
-```
-
-## 🔧 Конфигурация
-
-### Переменные окружения (`.env`)
-
-| Переменная | По умолчанию | Описание |
-|-----------|-------------|---------|
-| `DEBUG` | `True` | Режим отладки Django |
-| `DJANGO_SECRET_KEY` | `dev-only-insecure-key` | Секретный ключ (менять на продакшене!) |
-| `ALLOWED_HOSTS` | `127.0.0.1,localhost,0.0.0.0` | Разрешённые хосты |
-| `DJANGO_DB` | `postgresql` | Тип БД (`postgresql` или `sqlite`) |
-| `POSTGRES_NAME` | `booking_db` | Имя БД |
-| `POSTGRES_USER` | `booking_user` | Пользователь БД |
-| `POSTGRES_PASSWORD` | `booking_password` | Пароль БД |
-| `POSTGRES_HOST` | `db` | Хост БД (название сервиса в Docker Compose) |
-| `POSTGRES_PORT` | `5432` | Порт БД |
-
-### Смена БД с PostgreSQL на SQLite
-
-Если нужно разработать без Docker:
-
-1. Отредактируй `.env`:
-   ```bash
-   DJANGO_DB=sqlite
-   ```
-
-2. Перезапусти контейнеры:
-   ```bash
-   docker compose up --build
-   ```
-
-БД автоматически переключится на `db.sqlite3`.
-
-## 🚢 Деплой на продакшен
-
-### Предпродакшн чеклист
-
-1. **Отредактируй `.env`:**
-   ```bash
-   DEBUG=False
-   DJANGO_SECRET_KEY=<новый-генерированный-ключ>
-   ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
-   POSTGRES_PASSWORD=<сильный-пароль>
-   ```
-
-2. **Измени команду запуска в `docker-compose.yml`** (опционально, для Gunicorn):
-   Раскомментируй строку:
-   ```yaml
-   # command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 4
-   ```
-
-3. **Собери и отправь образ в реестр** (Docker Hub, GitHub Container Registry и т.д.):
-   ```bash
-   docker login
-   docker tag booking_huyking-web:latest username/booking_huyking-web:latest
-   docker push username/booking_huyking-web:latest
-   ```
-
-4. **Развёрнешь на сервере** (например, с помощью `docker-compose` или Kubernetes).
-
-## 🐛 Решение проблем
-
-### Ошибка: `connection refused` при подключении к БД
-**Причина:** Контейнер `db` ещё не полностью поднялся.
-**Решение:**
-```bash
-docker compose down
-docker compose up --build
-```
-
-### Ошибка: `port 5432 already in use`
-**Причина:** Другой сервис уже использует порт 5432.
-**Решение:** Либо останови его, либо измени порт в `docker-compose.yml`:
-```yaml
-ports:
-  - "5433:5432"  # Host port: container port
-```
-
-### Ошибка: `ModuleNotFoundError: No module named 'hotel'`
-**Причина:** `hotel` приложение не добавлено в `INSTALLED_APPS` или `PYTHONPATH`.
-**Решение:** Убедись, что в `src/` есть папка `hotel/` с `__init__.py`.
-
-### Миграции не применяются
-**Причение:** Может быть ошибка в миграции или БД.
-**Решение:**
-```bash
-docker compose exec web python src/manage.py migrate --fake-initial
-```
-(используй только если уверен!)
-
-## 📝 Примеры API запросов
-
-### Через Swagger UI (рекомендуется)
-Открой `http://localhost:8000/api/schema/swagger-ui/` и используй интерактивный интерфейс.
-
-### Через curl
-
-```bash
-# GET: Список отелей
-curl http://localhost:8000/api/hotels/
-
-# POST: Создание отеля
-curl -X POST http://localhost:8000/api/hotels/ \
-  -H "Content-Type: application/json" \
-  -d '{"name": "My Hotel", "city": "Moscow"}'
-
-# GET: Деталь отеля
-curl http://localhost:8000/api/hotels/1/
-
-# PUT: Обновление отеля
-curl -X PUT http://localhost:8000/api/hotels/1/ \
-  -H "Content-Type: application/json" \
-  -d '{"name": "Updated Hotel"}'
-
-# DELETE: Удаление отеля
-curl -X DELETE http://localhost:8000/api/hotels/1/
-```
-
-## 📚 Документация
-
-- [Django Documentation](https://docs.djangoproject.com/)
-- [Django REST Framework](https://www.django-rest-framework.org/)
-- [PostgreSQL Documentation](https://www.postgresql.org/docs/)
-- [Docker Documentation](https://docs.docker.com/)
-
-## 👤 Автор
-
-Denis
-
-## 📄 Лицензия
-
-MIT License (или укажи свою)
-
----
-
-**Последнее обновление:** 15 декабря 2025
-**Версия:** 1.0.0
+API отвечает 404 на /
+Это нормально: корневой URL не определён, используй /api/... или Swagger /api/schema/swagger-ui/.
+​

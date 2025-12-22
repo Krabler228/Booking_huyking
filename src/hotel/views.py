@@ -1,13 +1,13 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.exceptions import ValidationError
+from rest_framework.pagination import PageNumberPagination
 from drf_spectacular.utils import extend_schema
 from django.shortcuts import get_object_or_404
 from django.db import transaction
 
 from .models import Room, Booking
-from .serializers import RoomSerializer, BookingSerializer
+from .serializers import RoomSerializer, BookingSerializer, RoomListParamsSerializer
 
 
 @extend_schema(
@@ -44,19 +44,18 @@ def delete_room(request, room_id):
 @extend_schema(parameters=[])
 @api_view(["GET"])
 def list_rooms(request):
-    sort_by = request.query_params.get("sort_by", "created_at")
-    order = request.query_params.get("order", "asc").lower()
-
-    valid_sort_friends = ["price", "created_at"]
-    if sort_by not in valid_sort_friends:
-        raise ValidationError(
-            f"Неверное поле сортировки. Допустимые: {valid_sort_friends}"
-        )
+    params_serializer = RoomListParamsSerializer(data=request.query_params)
+    params_serializer.is_valid(raize_exception=True)
+    sort_by = params_serializer.validated_data["sort_by"]
+    order = params_serializer.validated_data["order"]
 
     order_direction = "" if order == "asc" else "-"
     queryset = Room.objects.order_by(f"{order_direction}{sort_by}")
-    serializer = RoomSerializer(queryset, many=True)
-    return Response({"rooms": serializer.data}, status=status.HTTP_200_OK)
+
+    paginator = PageNumberPagination()
+    page = paginator.paginate_queryset(queryset, request)
+    serializer = RoomSerializer(page, many=True)
+    return paginator.get_paginated_response(serializer.data)
 
 
 @extend_schema(
@@ -68,31 +67,8 @@ def create_booking(request):
     serializer = BookingSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 
-    room = serializer.validated_data["room"]
-    date_start = serializer.validated_data["date_start"]
-    date_end = serializer.validated_data["date_end"]
-
-    if date_start > date_end:
-        raise ValidationError("date_start не может быть позже date_end")
-
-    overlaps = Booking.objects.filter(
-        room=room,
-        date_start__lte=date_end,
-        date_end__gte=date_start,
-    ).exists()
-
-    if overlaps:
-        raise ValidationError(
-            "Даты уже заняты для этого номера. Попробуйте выбратьдругой номер или поменять дату."
-        )
-
     with transaction.atomic():
-        booking = Booking.objects.create(
-            room=room,
-            date_start=date_start,
-            date_end=date_end,
-        )
-
+        booking = serializer.save()
     return Response(
         {"message": "Бронь успешно создана. Ждем вас!", "booking_id": booking.id},
         status=status.HTTP_201_CREATED,
